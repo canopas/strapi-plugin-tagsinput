@@ -21,6 +21,16 @@ const Tags = ({
   value,
 }) => {
   const { formatMessage } = useIntl();
+
+  const getDisplayMessage = (message, fallback = "") => {
+    if (!message) return fallback;
+    if (typeof message === "string") return message;
+    if (typeof message === "object" && (message.id || message.defaultMessage)) {
+      return formatMessage(message);
+    }
+    return fallback;
+  };
+
   const apiUrl = attribute?.options?.apiUrl || "";
   const attrName = apiUrl.slice(apiUrl.lastIndexOf("=") + 1) || "name";
   const inputEle = useRef(null);
@@ -134,7 +144,7 @@ const Tags = ({
       getSuggestions();
     }
 
-   if (inputLength > 0) {
+    if (inputLength > 0) {
       s = s
         .filter((state) => {
           const suggestionName = state[attrName] || "";
@@ -166,7 +176,7 @@ const Tags = ({
         name={name}
         id={name}
         error={error}
-        hint={description && formatMessage({ id: description })}
+        hint={getDisplayMessage(description)}
         required={required}
       >
         <Flex
@@ -176,7 +186,11 @@ const Tags = ({
           style={{ position: "relative" }}
           ref={inputEle}
         >
-          {label && <Field.Label action={labelAction}>{formatMessage({ id: label, defaultMessage: "Tags" })}</Field.Label>}
+          {label && (
+            <Field.Label action={labelAction}>
+              {getDisplayMessage(label, "Tags")}
+            </Field.Label>
+          )}
           <ThemeStyle />
           <Flex direction="column">
             <TagsInput
@@ -204,11 +218,23 @@ Tags.defaultProps = {
 };
 
 Tags.propTypes = {
-  label: PropTypes.object.isRequired,
+  label: PropTypes.oneOfType([
+    PropTypes.string,
+    PropTypes.shape({
+      id: PropTypes.string,
+      defaultMessage: PropTypes.string,
+    }),
+  ]).isRequired,
   onChange: PropTypes.func.isRequired,
   attribute: PropTypes.object.isRequired,
   name: PropTypes.string.isRequired,
-  description: PropTypes.object,
+  description: PropTypes.oneOfType([
+    PropTypes.string,
+    PropTypes.shape({
+      id: PropTypes.string,
+      defaultMessage: PropTypes.string,
+    }),
+  ]),
   error: PropTypes.string,
   labelAction: PropTypes.object,
   required: PropTypes.bool,
